@@ -1,0 +1,33 @@
+services:
+
+  rabbitmq:
+    image: rabbitmq:management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+
+  worker1:
+    build: ./worker
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    command: python -u worker.py
+
+  worker2:
+    build: ./worker
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    command: python -u worker.py
+
+  sender:
+    build: ./sender
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    command: bash -c "sleep 5 && python -u new_task.py"

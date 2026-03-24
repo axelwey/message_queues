@@ -1,0 +1,28 @@
+services:
+
+  rabbitmq:
+    image: rabbitmq:management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+
+  receiver:
+    build: ./receiver
+    depends_on:
+      rabbitmq:
+        condition: service_healthy   # Wacht tot RabbitMQ health check slaagt
+    command: python -u receive.py
+
+  sender:
+    build: ./sender
+    depends_on:
+      rabbitmq:
+        condition: service_healthy   # Zelfde voor sender
+    command: bash -c "sleep 5 && python -u send.py"
+      # sleep 5: kleine extra buffer zodat de receiver zeker geregistreerd is
+      # vóór de sender het bericht stuurt
